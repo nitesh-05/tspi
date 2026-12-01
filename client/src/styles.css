@@ -1,0 +1,88 @@
+:root{--bg:#eef1f6;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e5e9f0;--ac:#f97316;--ac2:#ef4444;--ok:#16a34a;--bad:#dc2626;--wa:#d97706;--sh:0 4px 18px rgba(15,23,42,.07);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#151b2e;--tx:#e8ecf5;--mu:#93a0ba;--bd:#252d45;--ok:#4ade80;--bad:#f87171;--wa:#fbbf24;--sh:none;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.shell{display:flex;min-height:100vh}main{flex:1;min-width:0;padding:20px 24px 40px}
+aside{width:224px;background:linear-gradient(180deg,#0f172a,#1e293b);color:#cbd5e1;padding:20px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;flex-shrink:0}
+.brand{font-weight:800;font-size:18px;color:#fff;padding:0 10px 18px;letter-spacing:.5px}.brand.dark{color:var(--tx);padding:0 0 10px}.brand b{color:var(--ac)}
+aside :is(button,a){all:unset;cursor:pointer;padding:10px 12px;border-radius:10px;display:flex;gap:10px;align-items:center}
+aside :is(button,a):hover{background:rgba(255,255,255,.07)}aside :is(button,a).on{background:linear-gradient(90deg,var(--ac),var(--ac2));color:#fff;font-weight:600}
+aside :is(button,a):focus-visible,.btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.me{margin-top:auto;padding:12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px}.me b{display:block;color:#fff}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(249,115,22,.18);color:var(--ac)}
+.hero{background:linear-gradient(120deg,#0f172a,#334155 55%,#9a3412);color:#fff;border-radius:18px;padding:22px 26px;margin-bottom:18px;box-shadow:var(--sh)}
+.hero h1{margin:0 0 4px;font-size:22px}.hero p{margin:0;color:#cbd5e1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;box-shadow:var(--sh);margin-bottom:16px}.grid .card,.two .card{margin-bottom:0}
+.card.note{padding:10px 14px;margin:10px 0}.kpi{display:flex;gap:12px;align-items:center}
+.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:21px;color:#fff;flex-shrink:0}
+.k{font-size:22px;font-weight:800;line-height:1.1}.l{color:var(--mu);font-size:12px}h2{font-size:15px;margin:0 0 12px}
+.sc{overflow-x:auto;max-width:100%}table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:left}th{color:var(--mu);font-size:12px;font-weight:600}
+.r{text-align:right}.center{text-align:center}.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}.wa{color:var(--wa);font-weight:700}.mu{color:var(--mu)}
+.hb{display:grid;grid-template-columns:90px 1fr 70px;gap:8px;align-items:center;margin:7px 0}
+.tr{height:10px;min-width:70px;background:var(--bd);border-radius:9px;overflow:hidden}.tr i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.donut{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;margin:auto}
+.donut div{width:108px;height:108px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:800;font-size:24px}
+input,select{font:inherit;padding:8px 11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);max-width:100%}
+.btn{border:0;background:linear-gradient(90deg,var(--ac),var(--ac2));color:#fff;padding:9px 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}.btn.small{padding:4px 10px;font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.login{min-height:100vh;display:grid;place-items:center;padding:16px}.login form{width:min(380px,100%);display:grid;gap:12px}
+.login label{display:grid;gap:4px;color:var(--mu)}.small-note{font-size:12px;margin:0}
+@media(max-width:800px){.shell{flex-direction:column}aside{width:100%;height:auto;position:static;flex-direction:row;overflow-x:auto;padding:10px}.brand,.me{display:none}aside :is(button,a){white-space:nowrap}main{padding:14px}}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 14px 0;
+  flex-wrap: wrap;
+}
+
+.pagination button {
+  padding: 7px 14px;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Table scrolling container */
+.datatable-wrapper {
+  max-height: 600px;
+  overflow-y: auto;
+  overflow-x: auto;
+  position: relative;
+}
+
+/* Table */
+.datatable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Fixed header */
+.datatable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--card, #ee6262);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* Optional: keep table header text readable */
+.datatable thead th {
+  white-space: nowrap;
+}
+
+/* Optional: row hover */
+.datatable tbody tr:hover {
+  background: rgba(128, 128, 128, 0.08);
+}
