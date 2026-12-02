@@ -8,7 +8,9 @@ export default function Sidebar({ tabs }) {
   const { alerts } = useData();
   return (
     <aside>
-      <div className="brand">STEEL<b>DESK</b></div>
+      <div className="brand">
+        <img src="/favicon.png" alt="TSPI Logo" className="brand-logo" />
+        STEEL<b>DESK</b></div>
       {tabs.map((t) => (
         <NavLink key={t} to={PATHS[t]} className={({ isActive }) => (isActive ? 'on' : '')}>
           {NAV[t][0]} {NAV[t][1]} {t === 'alerts' && <span className="pill">{alerts.length}</span>}

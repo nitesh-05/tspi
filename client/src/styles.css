@@ -279,3 +279,25 @@ input,select{font:inherit;padding:8px 11px;border:1px solid var(--bd);border-rad
   font-size: 18px;
   font-weight: bold;
 }
+
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.brand b {
+  color: #f97316;
+}
