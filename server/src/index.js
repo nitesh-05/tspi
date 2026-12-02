@@ -12,7 +12,24 @@ import dataRoutes from './routes/data.js';
 
 const app = express();
 app.use(helmet());
-app.use(cors({ origin: CORS_ORIGIN.split(',') }));
+
+const allowedOrigins = [
+  'http://localhost:5173',
+  process.env.CLIENT_URL
+].filter(Boolean);
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error(`CORS blocked: ${origin}`));
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+// app.use(cors({ origin: CORS_ORIGIN.split(',') }));
 app.use(express.json({ limit: '10mb' }));
 
 app.use('/api/auth', authRoutes);

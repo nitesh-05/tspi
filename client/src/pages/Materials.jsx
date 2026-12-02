@@ -20,7 +20,7 @@ export default function Materials() {
         <input placeholder="Search part, grade…" value={q} onChange={(e) => setQ(e.target.value)} />
         <span className="mu">{rows.length} rows</span>
       </div>
-      <Card scroll><DataTable rows={rows} columns={columns} /></Card>
+      <Card scroll><DataTable rows={rows} columns={columns} fileName="Inventory-Report" showExport="true" /></Card>
     </>
   );
 }
