@@ -13,25 +13,18 @@ import dataRoutes from './routes/data.js';
 const app = express();
 app.use(helmet());
 
-
-const allowedOrigins = [
-  'http://localhost:5173',
-  'https://tspi.onrender.com',
-  process.env.CLIENT_URL,
-].filter(Boolean);
-
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-
-    console.error('Blocked CORS origin:', origin);
-    return callback(new Error('Not allowed by CORS'));
-  },
+const corsOptions = {
+  origin: [
+    'http://localhost:5173',
+    'https://tspi-ruby.vercel.app',
+  ],
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+  optionsSuccessStatus: 204,
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // app.use(cors({ origin: CORS_ORIGIN.split(',') }));
 app.use(express.json({ limit: '10mb' }));
