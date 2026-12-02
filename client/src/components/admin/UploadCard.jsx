@@ -18,7 +18,7 @@ export default function UploadCard() {
     <Card title="Upload procurement workbook">
       <p className="mu">Every sheet with a header row is imported and replaces earlier data. Stock movements are kept.
         {Object.keys(sheets).length > 0 && ` Currently loaded: ${Object.keys(sheets).join(', ')}.`}</p>
-      <input type="file" accept=".xlsx,.xls" onChange={onFile} />
+      <input type="file" accept=".xlsx,.xls" onChange={onFile} className="excel-upload" />
       <StatusMessage message={msg} />
     </Card>
   );
