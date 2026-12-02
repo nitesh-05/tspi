@@ -174,7 +174,7 @@ export function RecentMoves({ limit = 5 }) {
       key: 'action',
       label: 'Action',
       render: (r) => (
-        <button className="danger" onClick={() => handleDelete(r)}>
+        <button className="btn-danger" onClick={() => handleDelete(r)}>
           Delete
         </button>
       ),
@@ -198,6 +198,7 @@ export function RecentMoves({ limit = 5 }) {
           </span>
 
           <button
+            className="btn"
             disabled={safePage === 1}
             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
           >
@@ -207,6 +208,7 @@ export function RecentMoves({ limit = 5 }) {
           <span>Page {safePage} of {totalPages}</span>
 
           <button
+            className="btn-pagination btn-next"
             disabled={safePage >= totalPages}
             onClick={() => setCurrentPage(p => p + 1)}
           >

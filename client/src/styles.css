@@ -86,3 +86,114 @@ input,select{font:inherit;padding:8px 11px;border:1px solid var(--bd);border-rad
 .datatable tbody tr:hover {
   background: rgba(128, 128, 128, 0.08);
 }
+
+/* Danger Delete Button */
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  background-color: #dc2626;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+/* Hover */
+.btn-danger:hover {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+  box-shadow: 0 3px 8px rgba(220, 38, 38, 0.25);
+}
+
+/* Active */
+.btn-danger:active {
+  background-color: #991b1b;
+  transform: scale(0.97);
+}
+
+/* Focus */
+.btn-danger:focus-visible {
+  outline: 3px solid rgba(239, 68, 68, 0.3);
+  outline-offset: 2px;
+}
+
+/* Disabled */
+.btn-danger:disabled {
+  background-color: #fca5a5;
+  border-color: #fca5a5;
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
+}
+
+
+
+/* Pagination Navigation Buttons */
+.btn-pagination {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+/* Hover */
+.btn-pagination:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #64748b;
+  color: #0f172a;
+}
+
+/* Active */
+.btn-pagination:active:not(:disabled) {
+  transform: scale(0.97);
+  background: #e2e8f0;
+}
+
+/* Focus */
+.btn-pagination:focus-visible {
+  outline: 3px solid rgba(59, 130, 246, 0.25);
+  outline-offset: 2px;
+}
+
+/* Disabled */
+.btn-pagination:disabled {
+  background: #f8fafc;
+  color: #94a3b8;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Next Button */
+.btn-next {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.btn-next:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+/* Previous Button */
+.btn-prev {
+  background: #ffffff;
+  color: #334155;
+}
