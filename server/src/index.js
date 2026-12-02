@@ -13,9 +13,11 @@ import dataRoutes from './routes/data.js';
 const app = express();
 app.use(helmet());
 
+
 const allowedOrigins = [
   'http://localhost:5173',
-  process.env.CLIENT_URL
+  'https://tspi.onrender.com',
+  process.env.CLIENT_URL,
 ].filter(Boolean);
 
 app.use(cors({
@@ -24,11 +26,13 @@ app.use(cors({
       return callback(null, true);
     }
 
-    return callback(new Error(`CORS blocked: ${origin}`));
+    console.error('Blocked CORS origin:', origin);
+    return callback(new Error('Not allowed by CORS'));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
+
 // app.use(cors({ origin: CORS_ORIGIN.split(',') }));
 app.use(express.json({ limit: '10mb' }));
 
@@ -45,4 +49,8 @@ if (fs.existsSync(dist)) {
 }
 
 app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'Something went wrong on the server.' }); });
-app.listen(PORT, () => console.log(`SteelDesk API on http://localhost:${PORT}`));
+// app.listen(PORT, () => console.log(`SteelDesk API on http://localhost:${PORT}`));
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`SteelDesk API running on port ${PORT}`);
+});
