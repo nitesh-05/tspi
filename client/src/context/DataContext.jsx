@@ -50,6 +50,8 @@ const value = {
   bal,
   stats,
   alerts,
+  // Refresh inventory sheets without reloading the browser
+  refreshSheets: reload,
   saveSheets: act(api.saveSheets),
   addMove: act(api.addMove),
   deleteMove: act(api.deleteMove),

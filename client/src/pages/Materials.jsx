@@ -21,7 +21,7 @@
 //         <span className="mu">{rows.length} rows</span>
 //       </div>
 //       <Card scroll>
-        
+
 //         <DataTable rows={rows} columns={columns} fileName="Inventory-Report" showExport="true" />
 
 //         </Card>
@@ -54,7 +54,7 @@ const normalizeHeader = (header) =>
   String(header ?? '').trim().toUpperCase().replace(/\s+/g, '_');
 
 export default function Materials() {
-  const { sheets, users } = useData();
+  const { sheets, users, refreshSheets } = useData();
 
   const names = Object.keys(sheets || []);
 
@@ -136,9 +136,7 @@ export default function Materials() {
           editableKeys={editableKeys}
           onSaveRow={async (rowIndex, changes) => {
             await api.updateSheetRow(name, rowIndex, changes);
-
-            // Temporary refresh until we connect your DataContext reload function.
-            window.location.reload();
+            await refreshSheets();
           }}
         />
       </Card>
