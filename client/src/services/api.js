@@ -2,9 +2,15 @@
  * Data layer: every call the UI makes to the Express backend lives here.
  * Set VITE_API_URL (e.g. https://api.example.com/api) if the API is on another domain; default is same-origin /api.
  */
-const BASE =
-  import.meta.env.API_URL ||
-  'https://tspi.onrender.com/api';
+// const BASE =
+//   import.meta.env.API_URL ||
+//   'https://tspi.onrender.com/api';
+// const TOKEN = 'steeldesk:token';
+
+const BASE = import.meta.env.DEV
+  ? 'http://localhost:4000/api'
+  : 'https://tspi.onrender.com/api';
+
 const TOKEN = 'steeldesk:token';
 
 async function req(path, { method = 'GET', body } = {}) {
@@ -38,4 +44,13 @@ export const api = {
 
   getSettings: () => req('/settings'),
   saveSettings: (s) => req('/settings', { method: 'PUT', body: s }),
+
+  updateSheetRow: (sheetName, rowIndex, changes) =>
+  req(
+    `/sheets/${encodeURIComponent(sheetName)}/rows/${rowIndex}`,
+    {
+      method: 'PATCH',
+      body: { changes },
+    }
+  ),
 };

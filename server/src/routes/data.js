@@ -322,6 +322,129 @@ r.put('/sheets', requireRole('admin'), (req, res) => {
   });
 });
 
+// ---- Edit one row in an uploaded sheet ----
+const CAN_EDIT_SHEETS = [
+  'admin',
+  'manager',
+  'hod',
+  'store',
+  'purchase',
+];
+
+// Only original/input columns can be edited.
+// Calculated columns are deliberately excluded.
+const EDITABLE_COLUMNS = [
+  'PART',
+  'GRADE',
+  'THK',
+  'W',
+  'L',
+  'ITEM_RECOVERY_PER_PLATE',
+  'WEIGHT_OF_EACHITEM',
+  'PERIMETER',
+  'PURCHASE_ORDER',
+];
+
+r.patch(
+  '/sheets/:name/rows/:rowIndex',
+  requireRole(...CAN_EDIT_SHEETS),
+  (req, res) => {
+    const sheetName = req.params.name;
+    const rowIndex = Number(req.params.rowIndex);
+    const changes = req.body?.changes;
+
+    if (!Number.isInteger(rowIndex) || rowIndex < 0) {
+      return res.status(400).json({ error: 'Invalid row number.' });
+    }
+
+    if (!changes || typeof changes !== 'object' || Array.isArray(changes)) {
+      return res.status(400).json({ error: 'Invalid row changes.' });
+    }
+
+    const record = db
+      .prepare('SELECT * FROM sheets WHERE name = ?')
+      .get(sheetName);
+
+    if (!record) {
+      return res.status(404).json({ error: 'Sheet not found.' });
+    }
+
+    const sheet = {
+      heads: JSON.parse(record.heads),
+      rows: JSON.parse(record.rows),
+    };
+
+    if (rowIndex >= sheet.rows.length) {
+      return res.status(404).json({ error: 'Row not found.' });
+    }
+
+    const headerIndexes = {};
+    sheet.heads.forEach((header, index) => {
+      headerIndexes[normalizeHeader(header)] = index;
+    });
+
+    const row = sheet.rows[rowIndex];
+    const isArrayRow = Array.isArray(row);
+
+    for (const [field, value] of Object.entries(changes)) {
+      const normalizedField = normalizeHeader(field);
+
+      if (!EDITABLE_COLUMNS.includes(normalizedField)) {
+        return res.status(400).json({
+          error: `Editing ${field} is not allowed.`,
+        });
+      }
+
+      const columnIndex = headerIndexes[normalizedField];
+
+      if (columnIndex === undefined) {
+        return res.status(400).json({
+          error: `Column ${field} does not exist in this sheet.`,
+        });
+      }
+
+      if (
+        value !== null &&
+        !['string', 'number'].includes(typeof value)
+      ) {
+        return res.status(400).json({
+          error: `Invalid value for ${field}.`,
+        });
+      }
+
+      if (typeof value === 'string' && value.length > 200) {
+        return res.status(400).json({
+          error: `Value for ${field} is too long.`,
+        });
+      }
+
+      if (isArrayRow) {
+        row[columnIndex] = value ?? '';
+      } else {
+        row[sheet.heads[columnIndex]] = value ?? '';
+      }
+    }
+
+    // Recalculate all formula columns after editing the row.
+    const processedSheet = calculateSheet(sheet);
+
+    db.prepare(
+      'UPDATE sheets SET heads = ?, rows = ?, updated_at = ? WHERE name = ?'
+    ).run(
+      JSON.stringify(processedSheet.heads),
+      JSON.stringify(processedSheet.rows),
+      Date.now(),
+      sheetName
+    );
+
+    res.json({
+      ok: true,
+      message: 'Row updated successfully.',
+      row: processedSheet.rows[rowIndex],
+    });
+  }
+);
+
 // ---- Stock, scrap and finished goods (everyone except Viewer) ----
 
 r.get('/moves', NOT_VIEWER, (_req, res) =>

@@ -301,3 +301,67 @@ input,select{font:inherit;padding:8px 11px;border:1px solid var(--bd);border-rad
 .brand b {
   color: #f97316;
 }
+
+
+.datatable-edit-input {
+  width: 100%;
+  min-width: 75px;
+  padding: 7px 9px;
+  border: 1px solid #94a3b8;
+  border-radius: 5px;
+  outline: none;
+  font: inherit;
+  background: white;
+  color: #1e293b;
+}
+
+.datatable-edit-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.datatable-actions {
+  white-space: nowrap;
+  display: table-cell;
+}
+
+.btn-edit,
+.btn-save,
+.btn-cancel {
+  padding: 6px 11px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  margin: 2px;
+  font-weight: 600;
+}
+
+.btn-edit {
+  background: #2563eb;
+  color: white;
+}
+
+.btn-save {
+  background: #15803d;
+  color: white;
+}
+
+.btn-cancel {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.btn-edit:disabled,
+.btn-save:disabled,
+.btn-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.datatable-error {
+  padding: 10px;
+  margin-bottom: 10px;
+  color: #b91c1c;
+  background: #fee2e2;
+  border-radius: 5px;
+}
