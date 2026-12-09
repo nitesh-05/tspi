@@ -251,23 +251,38 @@ function calculateAllSheets(sheets) {
   return result;
 }
 
+
+// ==========================================
+// POSTGRESQL ROUTES
+// ==========================================
+
 // ---- Materials (every signed-in user) ----
 
-r.get('/sheets', (_req, res) => {
-  const out = {};
+r.get('/sheets', async (_req, res, next) => {
+  try {
+    const result = await db.query('SELECT * FROM sheets');
 
-  db.prepare('SELECT * FROM sheets').all().forEach((s) => {
-    out[s.name] = {
-      heads: JSON.parse(s.heads),
-      rows: JSON.parse(s.rows),
-    };
-  });
+    const out = {};
 
-  res.json(out);
+    result.rows.forEach((s) => {
+      out[s.name] = {
+        heads: s.heads,
+        rows: s.rows,
+      };
+    });
+
+    res.json(out);
+  } catch (err) {
+    next(err);
+  }
 });
 
-r.put('/sheets', requireRole('admin'), (req, res) => {
+
+// ---- Import workbook (Admin only) ----
+
+r.put('/sheets', requireRole('admin'), async (req, res, next) => {
   const sheets = req.body?.sheets;
+
   const names =
     sheets && typeof sheets === 'object'
       ? Object.keys(sheets)
@@ -290,39 +305,54 @@ r.put('/sheets', requireRole('admin'), (req, res) => {
     }
   }
 
-  // AUTOMATIC CALCULATIONS HERE
   const processedSheets = calculateAllSheets(sheets);
-
   const now = Date.now();
 
-  const ins = db.prepare(
-    'INSERT INTO sheets(name,heads,rows,updated_at) VALUES(?,?,?,?)'
-  );
+  const client = await db.connect();
 
-  db.transaction(() => {
-    db.prepare('DELETE FROM sheets').run();
+  try {
+    await client.query('BEGIN');
 
-    names.forEach((n) => {
+    await client.query('DELETE FROM sheets');
+
+    for (const n of names) {
       const sheet = processedSheets[n];
 
-      ins.run(
-        n,
-        JSON.stringify(sheet.heads),
-        JSON.stringify(sheet.rows),
-        now
+      await client.query(
+        `INSERT INTO sheets(name, heads, rows, updated_at)
+         VALUES($1, $2::jsonb, $3::jsonb, $4)`,
+        [
+          n,
+          JSON.stringify(sheet.heads),
+          JSON.stringify(sheet.rows),
+          now,
+        ]
       );
-    });
-  })();
+    }
 
-  res.json({
-    ok: true,
-    sheets: names.length,
-    calculationsApplied: true,
-    calculatedColumns: AUTO_COLUMNS,
-  });
+    await client.query('COMMIT');
+
+    res.json({
+      ok: true,
+      sheets: names.length,
+      calculationsApplied: true,
+      calculatedColumns: AUTO_COLUMNS,
+    });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+
+  } finally {
+    client.release();
+  }
 });
 
-// ---- Edit one row in an uploaded sheet ----
+
+// ==========================================
+// EDIT ONE ROW
+// ==========================================
+
 const CAN_EDIT_SHEETS = [
   'admin',
   'manager',
@@ -331,8 +361,6 @@ const CAN_EDIT_SHEETS = [
   'purchase',
 ];
 
-// Only original/input columns can be edited.
-// Calculated columns are deliberately excluded.
 const EDITABLE_COLUMNS = [
   'PART',
   'GRADE',
@@ -348,192 +376,293 @@ const EDITABLE_COLUMNS = [
 r.patch(
   '/sheets/:name/rows/:rowIndex',
   requireRole(...CAN_EDIT_SHEETS),
-  (req, res) => {
-    const sheetName = req.params.name;
-    const rowIndex = Number(req.params.rowIndex);
-    const changes = req.body?.changes;
+  async (req, res, next) => {
+    try {
+      const sheetName = req.params.name;
+      const rowIndex = Number(req.params.rowIndex);
+      const changes = req.body?.changes;
 
-    if (!Number.isInteger(rowIndex) || rowIndex < 0) {
-      return res.status(400).json({ error: 'Invalid row number.' });
-    }
-
-    if (!changes || typeof changes !== 'object' || Array.isArray(changes)) {
-      return res.status(400).json({ error: 'Invalid row changes.' });
-    }
-
-    const record = db
-      .prepare('SELECT * FROM sheets WHERE name = ?')
-      .get(sheetName);
-
-    if (!record) {
-      return res.status(404).json({ error: 'Sheet not found.' });
-    }
-
-    const sheet = {
-      heads: JSON.parse(record.heads),
-      rows: JSON.parse(record.rows),
-    };
-
-    if (rowIndex >= sheet.rows.length) {
-      return res.status(404).json({ error: 'Row not found.' });
-    }
-
-    const headerIndexes = {};
-    sheet.heads.forEach((header, index) => {
-      headerIndexes[normalizeHeader(header)] = index;
-    });
-
-    const row = sheet.rows[rowIndex];
-    const isArrayRow = Array.isArray(row);
-
-    for (const [field, value] of Object.entries(changes)) {
-      const normalizedField = normalizeHeader(field);
-
-      if (!EDITABLE_COLUMNS.includes(normalizedField)) {
+      if (!Number.isInteger(rowIndex) || rowIndex < 0) {
         return res.status(400).json({
-          error: `Editing ${field} is not allowed.`,
-        });
-      }
-
-      const columnIndex = headerIndexes[normalizedField];
-
-      if (columnIndex === undefined) {
-        return res.status(400).json({
-          error: `Column ${field} does not exist in this sheet.`,
+          error: 'Invalid row number.',
         });
       }
 
       if (
-        value !== null &&
-        !['string', 'number'].includes(typeof value)
+        !changes ||
+        typeof changes !== 'object' ||
+        Array.isArray(changes)
       ) {
         return res.status(400).json({
-          error: `Invalid value for ${field}.`,
+          error: 'Invalid row changes.',
         });
       }
 
-      if (typeof value === 'string' && value.length > 200) {
-        return res.status(400).json({
-          error: `Value for ${field} is too long.`,
+      const result = await db.query(
+        'SELECT * FROM sheets WHERE name = $1',
+        [sheetName]
+      );
+
+      if (result.rowCount === 0) {
+        return res.status(404).json({
+          error: 'Sheet not found.',
         });
       }
 
-      if (isArrayRow) {
-        row[columnIndex] = value ?? '';
-      } else {
-        row[sheet.heads[columnIndex]] = value ?? '';
+      const record = result.rows[0];
+
+      const sheet = {
+        heads: record.heads,
+        rows: record.rows,
+      };
+
+      if (rowIndex >= sheet.rows.length) {
+        return res.status(404).json({
+          error: 'Row not found.',
+        });
       }
+
+      const headerIndexes = {};
+
+      sheet.heads.forEach((header, index) => {
+        headerIndexes[normalizeHeader(header)] = index;
+      });
+
+      const row = sheet.rows[rowIndex];
+      const isArrayRow = Array.isArray(row);
+
+      for (const [field, value] of Object.entries(changes)) {
+        const normalizedField = normalizeHeader(field);
+
+        if (!EDITABLE_COLUMNS.includes(normalizedField)) {
+          return res.status(400).json({
+            error: `Editing ${field} is not allowed.`,
+          });
+        }
+
+        const columnIndex = headerIndexes[normalizedField];
+
+        if (columnIndex === undefined) {
+          return res.status(400).json({
+            error: `Column ${field} does not exist in this sheet.`,
+          });
+        }
+
+        if (
+          value !== null &&
+          !['string', 'number'].includes(typeof value)
+        ) {
+          return res.status(400).json({
+            error: `Invalid value for ${field}.`,
+          });
+        }
+
+        if (typeof value === 'string' && value.length > 200) {
+          return res.status(400).json({
+            error: `Value for ${field} is too long.`,
+          });
+        }
+
+        if (isArrayRow) {
+          row[columnIndex] = value ?? '';
+        } else {
+          row[sheet.heads[columnIndex]] = value ?? '';
+        }
+      }
+
+      // Recalculate formulas after editing.
+      const processedSheet = calculateSheet(sheet);
+
+      await db.query(
+        `UPDATE sheets
+         SET heads = $1::jsonb,
+             rows = $2::jsonb,
+             updated_at = $3
+         WHERE name = $4`,
+        [
+          JSON.stringify(processedSheet.heads),
+          JSON.stringify(processedSheet.rows),
+          Date.now(),
+          sheetName,
+        ]
+      );
+
+      res.json({
+        ok: true,
+        message: 'Row updated successfully.',
+        row: processedSheet.rows[rowIndex],
+      });
+
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+
+// ==========================================
+// STOCK, SCRAP AND FINISHED GOODS
+// ==========================================
+
+// ---- Get movements ----
+
+
+r.get('/moves', NOT_VIEWER, async (_req, res, next) => {
+  try {
+    const result = await db.query(
+      `SELECT
+         id,
+         item,
+         type,
+         qty,
+         note,
+         by_name AS "by",
+         at
+       FROM moves
+       ORDER BY at DESC`
+    );
+
+    // Convert PostgreSQL BIGINT timestamp to JavaScript number
+    const movements = result.rows.map((m) => ({
+      ...m,
+      at: Number(m.at),
+    }));
+
+    res.json(movements);
+
+  } catch (err) {
+    next(err);
+  }
+});
+
+
+
+// ---- Record movement ----
+
+r.post('/moves', requireRole(...CAN_RECORD), async (req, res, next) => {
+  try {
+    const { item, type, note = '' } = req.body || {};
+    const qty = Number(req.body?.qty);
+
+    if (
+      typeof item !== 'string' ||
+      !MOVE_TYPES.includes(type) ||
+      !(qty > 0) ||
+      !Number.isFinite(qty)
+    ) {
+      return res.status(400).json({
+        error: 'Invalid movement.',
+      });
     }
 
-    // Recalculate all formula columns after editing the row.
-    const processedSheet = calculateSheet(sheet);
+    await db.query(
+      `INSERT INTO moves(item, type, qty, note, by_name, at)
+       VALUES($1, $2, $3, $4, $5, $6)`,
+      [
+        item.slice(0, 200),
+        type,
+        qty,
+        String(note).slice(0, 120),
+        req.user.name,
+        Date.now(),
+      ]
+    );
 
-    db.prepare(
-      'UPDATE sheets SET heads = ?, rows = ?, updated_at = ? WHERE name = ?'
-    ).run(
-      JSON.stringify(processedSheet.heads),
-      JSON.stringify(processedSheet.rows),
-      Date.now(),
-      sheetName
+    res.status(201).json({
+      ok: true,
+    });
+
+  } catch (err) {
+    next(err);
+  }
+});
+
+
+// ---- Delete movement (Admin only) ----
+
+r.delete('/moves/:id', requireRole('admin'), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        error: 'Invalid movement ID.',
+      });
+    }
+
+    const result = await db.query(
+      'DELETE FROM moves WHERE id = $1',
+      [id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        error: 'Movement not found.',
+      });
+    }
+
+    res.json({
+      ok: true,
+      message: 'Movement deleted successfully.',
+    });
+
+  } catch (err) {
+    next(err);
+  }
+});
+
+
+// ==========================================
+// ALERT SETTINGS
+// ==========================================
+
+// ---- Get settings ----
+
+r.get('/settings', NOT_VIEWER, async (_req, res, next) => {
+  try {
+    const result = await db.query(
+      "SELECT value FROM settings WHERE key = 'tol'"
+    );
+
+    res.json({
+      tol: result.rowCount
+        ? Number(result.rows[0].value)
+        : 10,
+    });
+
+  } catch (err) {
+    next(err);
+  }
+});
+
+
+// ---- Update settings (Admin only) ----
+
+r.put('/settings', requireRole('admin'), async (req, res, next) => {
+  try {
+    const tol = Number(req.body?.tol);
+
+    if (!(tol >= 0 && tol <= 1000)) {
+      return res.status(400).json({
+        error: 'Tolerance must be between 0 and 1000.',
+      });
+    }
+
+    await db.query(
+      `INSERT INTO settings(key, value)
+       VALUES('tol', $1)
+       ON CONFLICT(key)
+       DO UPDATE SET value = EXCLUDED.value`,
+      [String(tol)]
     );
 
     res.json({
       ok: true,
-      message: 'Row updated successfully.',
-      row: processedSheet.rows[rowIndex],
     });
+
+  } catch (err) {
+    next(err);
   }
-);
-
-// ---- Stock, scrap and finished goods (everyone except Viewer) ----
-
-r.get('/moves', NOT_VIEWER, (_req, res) =>
-  res.json(
-    db
-      .prepare(
-        'SELECT id,item,type,qty,note,by_name AS by,at FROM moves ORDER BY at'
-      )
-      .all()
-  )
-);
-
-r.post('/moves', requireRole(...CAN_RECORD), (req, res) => {
-  const { item, type, note = '' } = req.body || {};
-  const qty = Number(req.body?.qty);
-
-  if (
-    typeof item !== 'string' ||
-    !MOVE_TYPES.includes(type) ||
-    !(qty > 0) ||
-    !isFinite(qty)
-  ) {
-    return res.status(400).json({
-      error: 'Invalid movement.',
-    });
-  }
-
-  db.prepare(
-    'INSERT INTO moves(item,type,qty,note,by_name,at) VALUES(?,?,?,?,?,?)'
-  ).run(
-    item.slice(0, 200),
-    type,
-    qty,
-    String(note).slice(0, 120),
-    req.user.name,
-    Date.now()
-  );
-
-  res.status(201).json({ ok: true });
-});
-
-
-
-// ---- Delete a movement (Admin only) ----
-r.delete('/moves/:id', requireRole('admin'), (req, res) => {
-  const id = Number(req.params.id);
-
-  if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Invalid movement ID.' });
-  }
-
-  const result = db.prepare('DELETE FROM moves WHERE id = ?').run(id);
-
-  if (result.changes === 0) {
-    return res.status(404).json({ error: 'Movement not found.' });
-  }
-
-  res.json({ ok: true, message: 'Movement deleted successfully.' });
-});
-
-
-// ---- Alert rules ----
-
-r.get('/settings', NOT_VIEWER, (_req, res) => {
-  const row = db
-    .prepare("SELECT value FROM settings WHERE key='tol'")
-    .get();
-
-  res.json({
-    tol: row ? +row.value : 10,
-  });
-});
-
-r.put('/settings', requireRole('admin'), (req, res) => {
-  const tol = Number(req.body?.tol);
-
-  if (!(tol >= 0 && tol <= 1000)) {
-    return res.status(400).json({
-      error: 'Tolerance must be between 0 and 1000.',
-    });
-  }
-
-  db.prepare(
-    "INSERT INTO settings(key,value) VALUES('tol',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
-  ).run(String(tol));
-
-  res.json({ ok: true });
 });
 
 export default r;
-
-

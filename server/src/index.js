@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -5,7 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CORS_ORIGIN, PORT } from './config.js';
-import './db.js';
+// import './db.js';
+import { initDb } from './db.js';
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import dataRoutes from './routes/data.js';
@@ -13,20 +15,30 @@ import dataRoutes from './routes/data.js';
 const app = express();
 app.use(helmet());
 
+// const corsOptions = {
+//   origin: [
+//     'http://localhost:5173',
+//     'https://tspi-ruby.vercel.app',
+//   ],
+//   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+//   allowedHeaders: ['Content-Type', 'Authorization'],
+//   optionsSuccessStatus: 204,
+// };
+
+// app.use(cors(corsOptions));
+// app.options('*', cors(corsOptions));
+
+// app.use(cors({ origin: CORS_ORIGIN.split(',') }));
+
 const corsOptions = {
-  origin: [
-    'http://localhost:5173',
-    'https://tspi-ruby.vercel.app',
-  ],
+  origin: CORS_ORIGIN.split(',').map(x => x.trim()),
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-  optionsSuccessStatus: 204,
+  optionsSuccessStatus: 204
 };
 
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
-
-// app.use(cors({ origin: CORS_ORIGIN.split(',') }));
 app.use(express.json({ limit: '10mb' }));
 
 app.use('/api/auth', authRoutes);
@@ -42,7 +54,8 @@ if (fs.existsSync(dist)) {
 }
 
 app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'Something went wrong on the server.' }); });
-// app.listen(PORT, () => console.log(`SteelDesk API on http://localhost:${PORT}`));
+
+await initDb();
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`SteelDesk API running on port ${PORT}`);
