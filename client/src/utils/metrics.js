@@ -84,9 +84,10 @@ export function balances(moves) {
   return b;
 }
 export function summarize(items, b) {
-  let req = 0, have = 0, scrap = 0;
-  items.forEach((x) => { req += x.req || 0; scrap += x.scrap || 0; if (x.req) have += Math.min(Math.max(0, onHand(b, x.key)), x.req); });
-  return { req, have, scrap, gap: req - have, pct: req ? (have / req) * 100 : 0,
+  console.log("iiiii", items)
+  let req = 0, have = 0, scrap = 0, totalScrap = 0;
+  items.forEach((x) => { req += x.req || 0; scrap += x.scrap || 0; totalScrap += x.totalScrap || 0; if (x.req) have += Math.min(Math.max(0, onHand(b, x.key)), x.req); });
+  return { req, have, scrap, totalScrap, gap: req - have, pct: req ? (have / req) * 100 : 0,
     short: items.filter((x) => x.short > 0), nd: items.filter((x) => x.nd || (x.hasReq && x.req == null)) };
 }
 export function sumBy(items, key, val) {
