@@ -9,7 +9,7 @@ export default function Production() {
   const { user } = useAuth();
   const { bal, items } = useData();
   const v = Object.values(bal);
-  const fg = v.reduce((a, x) => a + x.f, 0), sc = v.reduce((a, x) => a + x.s, 0), pl = items.reduce((a, x) => a + (x.scrap || 0), 0);
+  const fg = v.reduce((a, x) => a + x.f, 0), sc = v.reduce((a, x) => a + x.s, 0), pl = items.reduce((a, x) => a + (x.totalScrap || 0), 0);
   return (
     <>
       <div className="grid">
