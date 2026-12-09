@@ -38,79 +38,6 @@ export function RiskList() {
 }
 export const NoDataList = () => { const { stats } = useData(); return <Card title="⚠️ Items with no data (ND)" scroll><DataTable empty="None" rows={stats.nd.slice(0, 10)} columns={[{ key: 'name', label: 'Item' }, { key: 'sheet', label: 'Sheet', cls: () => 'mu' }]} /></Card>; };
 
-// export function RecentMoves({ limit = 10 }) {
-//   const { moves, sheets, user, deleteMove } = useData();
-
-//   const handleDelete = async (move) => {
-//     const confirmed = window.confirm(
-//       `Are you sure you want to delete this movement?\n\nItem: ${itemName(sheets, move.item)}\nQuantity: ${fmt(move.qty)}`
-//     );
-
-//     if (!confirmed) return;
-
-//     try {
-//       await deleteMove(move.id);
-//       window.alert('Movement deleted successfully.');
-//     } catch (error) {
-//       window.alert(error.message || 'Unable to delete movement.');
-//     }
-//   };
-
-//   const rows = [...moves]
-//     .sort((a, b) => b.at - a.at)
-//     .slice(0, limit);
-
-//   const columns = [
-//     {
-//       key: 'at',
-//       label: 'When',
-//       render: (r) => new Date(r.at).toLocaleDateString(),
-//     },
-//     {
-//       key: 'item',
-//       label: 'Item',
-//       render: (r) => itemName(sheets, r.item),
-//     },
-//     {
-//       key: 'type',
-//       label: 'Type',
-//       cls: (r) => MOVE_TYPES[r.type]?.[1],
-//       render: (r) => MOVE_TYPES[r.type]?.[0],
-//     },
-//     {
-//       key: 'qty',
-//       label: 'Qty',
-//       align: 'right',
-//       render: (r) => fmt(r.qty),
-//     },
-//   ];
-
-//   if (user?.role === 'admin') {
-//     columns.push({
-//       key: 'action',
-//       label: 'Action',
-//       render: (r) => (
-//         <button
-//           className="danger"
-//           onClick={() => handleDelete(r)}
-//         >
-//           Delete
-//         </button>
-//       ),
-//     });
-//   }
-
-//   return (
-//     <Card title="Recent movements" scroll>
-//       <DataTable
-//         empty="No movements yet"
-//         rows={rows}
-//         columns={columns}
-//       />
-//     </Card>
-//   );
-// }
-
 
 
 export function RecentMoves({ limit = 5 }) {
@@ -161,11 +88,17 @@ export function RecentMoves({ limit = 5 }) {
       cls: (r) => MOVE_TYPES[r.type]?.[1],
       render: (r) => MOVE_TYPES[r.type]?.[0],
     },
+
     {
       key: 'qty',
       label: 'Qty',
       align: 'right',
       render: (r) => fmt(r.qty),
+    },
+    {
+      key: 'by',
+      label: 'Changed By',
+      render: (r) => r.by || 'Unknown',
     },
   ];
 

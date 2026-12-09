@@ -527,7 +527,6 @@ r.get('/moves', NOT_VIEWER, async (_req, res, next) => {
       ...m,
       at: Number(m.at),
     }));
-
     res.json(movements);
 
   } catch (err) {
