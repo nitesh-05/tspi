@@ -9,6 +9,7 @@ import MovementForm, { MOVE_TYPES } from './MovementForm.jsx';
 import { useData } from '../context/DataContext.jsx';
 import { fmt } from '../utils/format.js';
 import { itemName, onHand, sumBy } from '../utils/metrics.js';
+import Popup from './Popup.jsx';
 
 export function AlertsList({ limit = 7 }) {
   const { alerts } = useData();
@@ -56,20 +57,35 @@ export function RecentMoves({ limit = 5 }) {
     safePage * pageSize
   );
 
-  const handleDelete = async (move) => {
-    const confirmed = window.confirm(
-      `Delete this movement?\n\nItem: ${itemName(sheets, move.item)}\nQuantity: ${fmt(move.qty)}`
-    );
+const [popup, setPopup] = useState(null);
 
-    if (!confirmed) return;
+const handleDelete = (move) => {
+  setPopup({
+    title: 'Delete Movement?',
+    message: `Are you sure you want to delete this movement?
 
-    try {
-      await deleteMove(move.id);
-      window.alert('Movement deleted successfully.');
-    } catch (error) {
-      window.alert(error.message || 'Unable to delete movement.');
-    }
-  };
+Item: ${itemName(sheets, move.item)}
+Quantity: ${fmt(move.qty)}`,
+    type: 'confirm',
+    onConfirm: async () => {
+      try {
+        await deleteMove(move.id);
+
+        setPopup({
+          title: 'Deleted Successfully!',
+          message: 'Movement has been deleted successfully.',
+          type: 'success',
+        });
+      } catch (error) {
+        setPopup({
+          title: 'Delete Failed!',
+          message: error.message || 'Unable to delete movement.',
+          type: 'error',
+        });
+      }
+    },
+  });
+};
 
   const columns = [
     {
@@ -120,6 +136,15 @@ export function RecentMoves({ limit = 5 }) {
         empty="No movements yet"
         rows={rows}
         columns={columns}
+      />
+
+      <Popup
+        open={!!popup}
+        title={popup?.title}
+        message={popup?.message}
+        type={popup?.type}
+        onClose={() => setPopup(null)}
+        onConfirm={() => popup?.onConfirm?.()}
       />
 
       {totalPages > 1 && (
